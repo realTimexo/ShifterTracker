@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace ShiftTracker;
 
-/// <summary>Optional DirectInput output. Requires the separately installed vJoy driver.</summary>
+/// <summary>Optionaler DirectInput-Controller-Ausgang. Benötigt einen separat installierten vJoy-Treiber und dessen SDK-DLL.</summary>
 internal sealed class VJoyOutput : IDisposable
 {
     private const uint DeviceId = 1;
@@ -43,22 +43,22 @@ internal sealed class VJoyOutput : IDisposable
         relinquish = Get<ReleaseUInt>("RelinquishVJD");
         setButton = Get<SetButton>("SetBtn");
 
-        if (!noArgEnabled()) { Dispose(); throw new InvalidOperationException("The vJoy driver is not enabled. Install or enable vJoy, then restart Windows if needed."); }
+        if (!noArgEnabled()) { Dispose(); throw new InvalidOperationException(Loc.T("Der vJoy-Treiber ist nicht aktiviert. Installiere/aktiviere vJoy und starte Windows gegebenenfalls neu.")); }
         int status = getStatus(DeviceId);
         if (status == Free)
         {
-            if (!acquire(DeviceId)) { Dispose(); throw new InvalidOperationException("Could not acquire vJoy Device 1. Check whether another app is using it."); }
+            if (!acquire(DeviceId)) { Dispose(); throw new InvalidOperationException(Loc.T("vJoy-Gerät 1 konnte nicht übernommen werden. Prüfe, ob es von einem anderen Programm belegt ist.")); }
             acquired = true;
         }
         else if (status == Own) acquired = true;
-        else if (status == 2) { Dispose(); throw new InvalidOperationException("vJoy Device 1 is already owned by another application."); }
-        else { Dispose(); throw new InvalidOperationException("vJoy Device 1 is missing or its driver is not running. Enable Device 1 in vJoyConf."); }
+        else if (status == 2) { Dispose(); throw new InvalidOperationException(Loc.T("vJoy-Gerät 1 wird bereits von einem anderen Programm verwendet.")); }
+        else { Dispose(); throw new InvalidOperationException(Loc.T("vJoy-Gerät 1 fehlt oder der Treiber läuft nicht. Öffne vJoyConf und aktiviere Gerät 1.")); }
 
         int buttons = getButtonCount(DeviceId);
         if (buttons < minimumButtons)
         {
             Dispose();
-            throw new InvalidOperationException($"vJoy Device 1 has only {buttons} buttons. Enable at least {minimumButtons} in vJoyConf.");
+            throw new InvalidOperationException(string.Format(Loc.T("vJoy-Gerät 1 hat nur {0} Buttons. Aktiviere in vJoyConf mindestens {1} Buttons."), buttons, minimumButtons));
         }
     }
 
@@ -66,9 +66,9 @@ internal sealed class VJoyOutput : IDisposable
     {
         if (activeButton == button) return;
         if (activeButton is byte previous && !setButton(false, DeviceId, previous))
-            throw new InvalidOperationException($"Could not release vJoy button {previous}.");
+            throw new InvalidOperationException(string.Format(Loc.T("vJoy konnte Button {0} nicht freigeben."), previous));
         activeButton = null;
-        if (!setButton(true, DeviceId, button)) throw new InvalidOperationException($"Could not press vJoy button {button}.");
+        if (!setButton(true, DeviceId, button)) throw new InvalidOperationException(string.Format(Loc.T("vJoy konnte Button {0} nicht drücken."), button));
         activeButton = button;
     }
 
@@ -98,7 +98,7 @@ internal sealed class VJoyOutput : IDisposable
         foreach (var candidate in candidates)
             if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out var handle)) return handle;
         if (NativeLibrary.TryLoad("vJoyInterface.dll", out var loaded)) return loaded;
-        throw new DllNotFoundException("vJoyInterface.dll was not found. Install vJoy to use DirectInput output.");
+        throw new DllNotFoundException(Loc.T("vJoyInterface.dll wurde nicht gefunden. Für die virtuelle Joystick-Ausgabe muss vJoy separat installiert sein."));
     }
 
     public void Dispose()
