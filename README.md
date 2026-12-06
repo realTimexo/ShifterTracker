@@ -1,49 +1,52 @@
-# ShiftTracker V3
 
-Kamera-basierte Schalterkennung für einen 3D-gedruckten H-Schalthebel unter Windows. ShiftTracker erkennt die Position des Schalthebels aus dem Livebild und gibt daraus Tastatur- oder vJoy-Eingaben für Rennsimulationen und andere Spiele aus.
+# ShiftTracker
 
-**Aktueller Stand:** Release 3.0.0 · Windows 10/11 x64 · .NET 8 self-contained · Deutsch/Englisch
+Camera-based shifter detection for a 3D-printed H-pattern gear shifter on Windows. ShiftTracker detects the shifter position from a live camera feed and converts it into keyboard or vJoy inputs for racing simulators and other games.
+
+**Current version:** Release 3.0.0 · Windows 10/11 x64 · .NET 8 self-contained · German/English
 
 ## Download
 
-Die fertige Windows-Version steht auf der [GitHub-Releases-Seite](https://github.com/realTimexo/ShifterTracker/releases) bereit. `ShiftTracker-v3.0.0-win-x64.exe` ist die eigenständige Einzeldatei; `ShiftTracker-v3.0.0-win-x64.zip` enthält zusätzlich README, Schnellstart, Changelog und Lizenzdateien. Die passenden `.sha256`-Dateien ermöglichen eine Integritätsprüfung.
+The ready-to-use Windows version is available on the [GitHub Releases page](https://github.com/realTimexo/ShifterTracker/releases). `ShiftTracker-v3.0.0-win-x64.exe` is the standalone single-file executable. `ShiftTracker-v3.0.0-win-x64.zip` additionally includes the README, Quick Start guide, Changelog, and license files. Matching `.sha256` files are provided for integrity verification.
 
-Die Anwendung benötigt keine separat installierte .NET-Runtime. Eine Kamera sowie ein kompatibler Shifter werden vorausgesetzt.
+The application does not require a separately installed .NET Runtime. A camera and a compatible shifter are required.
 
-## Was V3 kann
+## What's New in V3
 
-ShiftTracker erkennt automatisch den dunklen, quadratischen Marker am Schalthebel. Referenzbilder werden nicht benötigt; gespeichert werden nur numerische Messwerte. Der Bildausschnitt lässt sich anpassen, das Livebild kann gedreht oder gespiegelt werden und dunkle Kamerabilder werden automatisch aufgehellt.
+ShiftTracker automatically detects the dark, square marker on the gear shifter. No reference images are required; only numerical measurements are stored. The camera view can be adjusted, rotated, or mirrored, and dark camera images are automatically brightened.
 
-V1 gibt direkte Gangsignale aus, optional mit Doppelimpuls. V2 ergänzt die Neutralgassen `N-L`, `N` und `N-R`, auch wenn beim Schalten eine Zwischenposition übersprungen wird. V3 hält die Taste des erkannten Gangs gedrückt und löst sie beim Wechsel; Neutral sendet nur einen kurzen Impuls. Alle drei Varianten funktionieren mit Tastatur oder vJoy.
+V1 outputs direct gear signals, optionally using a double pulse. V2 adds neutral gate positions `N-L`, `N`, and `N-R`, even when an intermediate position is skipped during shifting. V3 keeps the key of the detected gear pressed and releases it when the gear changes. Neutral sends only a short pulse. All three versions support both keyboard and vJoy output.
 
-Bei einer kurzzeitigen Verdeckung durch die Hand bleibt der letzte sichere Zustand aktiv. Kleine Verschiebungen können automatisch nachgeführt werden. Nach einem größeren Kamera-Versatz wird der Hebel in Neutral gestellt und **Neu ausrichten** ausgeführt.
+If the marker is temporarily covered by your hand, the last safe state remains active. Small shifts in camera positioning can be tracked automatically. After a larger camera displacement, the shifter is reset to neutral and **Recalibrate** must be performed.
 
-## Schnellstart
+## Quick Start
 
-1. Kamera verbinden und ShiftTracker starten.
-2. Kamera auswählen. Falls erforderlich, Drehung, Spiegelung oder **Ausschnitt wählen** anpassen.
-3. **Alle einlernen** wählen und jede angezeigte Position ruhig halten. Die App sammelt ungefähr 50 Messungen je Zustand.
-4. Unter **Ausgabe** V1, V2 oder V3 sowie Tastatur oder vJoy auswählen.
-5. Bei Tastaturausgabe über **Tasten belegen** die gewünschten Tasten setzen.
-6. **Ausgabe starten** aktivieren und die Eingabe im Spiel testen.
+1. Connect your camera and launch ShiftTracker.
+2. Select your camera. If necessary, adjust rotation, mirroring, or use **Select Region**.
+3. Click **Train All** and hold each displayed position still. The application collects approximately 50 measurements per state.
+4. Under **Output**, select V1, V2, or V3 and choose Keyboard or vJoy.
+5. For keyboard output, use **Configure Keys** to assign your preferred keys.
+6. Enable **Start Output** and test the input in your game.
 
-Für zuverlässige Ergebnisse sollte die Kamera fest montiert sein und Knauf, Führung und Marker dauerhaft im Bild behalten. Bei einer größeren Änderung der Kameraposition den Hebel in Neutral stellen und **Neu ausrichten** ausführen; ein vollständiges Neueinlernen ist dann normalerweise nicht nötig.
+For reliable results, the camera should be securely mounted and keep the gear knob, guide, and marker visible at all times. If the camera position changes significantly, put the shifter in neutral and select **Recalibrate**. A complete retraining is normally not necessary.
 
-## Technik und Datenschutz
+## Technology & Privacy
 
-Die Erkennung sucht im ausgewählten Bildbereich nach dem dunklen quadratischen Loch und der umlaufenden farbigen Fläche des Markers. Pro Messung werden Lage, Größe, Verzerrung und Drehung als Zahlen erfasst. Die Gangposition wird über einen rauschnormalisierten Abstand zu den eingelernten Positionen klassifiziert. Unsichere Zwischenpositionen lösen keine neue Ausgabe aus.
+The detection system searches the selected image region for the dark square opening and the surrounding colored area of the marker. Each measurement records position, size, distortion, and rotation as numerical values. Gear positions are classified using a noise-normalized distance to the trained positions. Uncertain intermediate positions do not trigger new outputs.
 
-Es werden keine Kamerabilder dauerhaft gespeichert. Kamerabilder werden nur zur Live-Erkennung verarbeitet; auf der Festplatte liegen ausschließlich Einstellungen und gelernte numerische Daten. Diese liegen unter `%APPDATA%\ShiftTracker\settings.v3.json`.
+No camera images are permanently stored. Camera frames are processed exclusively for live detection. Only settings and trained numerical data are saved to disk, located at `%APPDATA%\ShiftTracker\settings.v3.json`.
 
-## Bauen aus dem Quellcode
+## Building from Source
 
-Voraussetzungen sind Windows 10/11 x64, PowerShell und das .NET-8-SDK. Beim ersten Restore wird Internetzugang für die OpenCvSharp-NuGet-Pakete benötigt.
+Requirements: Windows 10/11 x64, PowerShell, and the .NET 8 SDK. Internet access is required during the first restore to download the OpenCvSharp NuGet packages.
 
 ```powershell
 ./scripts/build-windows.ps1
 ```
 
-Die Ergebnisse liegen in `artifacts/`: eine selbstständige Einzeldatei, ein ZIP-Paket und SHA-256-Prüfsummen. Der direkte Publish-Befehl lautet:
+The build results are saved in `artifacts/`: a standalone executable, a ZIP package, and SHA-256 checksums.
+
+The direct publish command is:
 
 ```powershell
 dotnet publish src/ShiftTracker/ShiftTracker.csproj `
@@ -54,24 +57,30 @@ dotnet publish src/ShiftTracker/ShiftTracker.csproj `
   -o artifacts/publish
 ```
 
-## Fehlerbehebung
+## Troubleshooting
 
-**Keine Kamera sichtbar:** Kamera in Windows prüfen, andere Programme schließen, Berechtigungen kontrollieren und ShiftTracker neu starten.
+**No camera detected:** Check the camera in Windows, close other applications using it, verify camera permissions, and restart ShiftTracker.
 
-**Marker wird nicht erkannt:** Licht verbessern, den Ausschnitt enger um Knauf und Führung setzen und unter Einstellungen die Markerfarbe neu erkennen lassen.
+**Marker not detected:** Improve the lighting, narrow the selected region around the gear knob and guide, and use the marker color detection option in Settings.
 
-**Erkennung springt:** Kamera stabil befestigen, den Ausschnitt nicht unnötig groß wählen und die Gänge während des Einlernens ruhig halten.
+**Detection keeps jumping:** Securely mount the camera, avoid unnecessarily large detection regions, and keep each gear position still during training.
 
-**Nach Kamerabewegung falsche Position:** Hebel in Neutral stellen und **Neu ausrichten** wählen. Bei einem stark veränderten Blickwinkel erneut einlernen.
+**Incorrect position after moving the camera:** Put the shifter in neutral and select **Recalibrate**. If the viewing angle has changed significantly, retrain all positions.
 
-**vJoy-Ausgabe reagiert nicht:** vJoy und die gewünschte Belegung prüfen. Zum Eingrenzen zuerst Tastaturausgabe testen.
+**vJoy output not responding:** Check that vJoy is installed and configured correctly. Test keyboard output first to isolate the issue.
 
-**SmartScreen warnt:** Die Einzeldatei ist nicht code-signiert. Prüfsumme mit der veröffentlichten `.sha256`-Datei vergleichen und die Datei nur aus dem offiziellen Repository laden.
+**SmartScreen warning:** The executable is not code-signed. Compare its checksum with the published `.sha256` file and only download it from the official repository.
 
-## Projektstruktur
+## Project Structure
 
-`src/ShiftTracker/` enthält WinForms-Anwendung, Erkennung, Engine und Ausgabemodule. `scripts/build-windows.ps1` erzeugt den reproduzierbaren Windows-x64-Release. `.github/workflows/release.yml` baut und veröffentlicht automatisch bei einem `v*`-Tag. Die Versionshistorie steht in `CHANGELOG.md`.
+`src/ShiftTracker/` contains the WinForms application, detection system, engine, and output modules.
 
-## Lizenz
+`scripts/build-windows.ps1` creates the reproducible Windows x64 release.
 
-ShiftTracker steht unter der MIT-Lizenz. Details stehen in [LICENSE](LICENSE).
+`.github/workflows/release.yml` automatically builds and publishes releases when a `v*` tag is pushed.
+
+The version history is documented in `CHANGELOG.md`.
+
+## License
+
+ShiftTracker is licensed under the MIT License. See [LICENSE](LICENSE) for details.
