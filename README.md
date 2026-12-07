@@ -21,12 +21,13 @@ If the marker is temporarily covered by your hand, the last safe state remains a
 
 ## Quick Start
 
-1. Connect your camera and launch ShiftTracker.
-2. Select your camera. If necessary, adjust rotation, mirroring, or use **Select Region**.
-3. Click **Train All** and hold each displayed position still. The application collects approximately 50 measurements per state.
-4. Under **Output**, select V1, V2, or V3 and choose Keyboard or vJoy.
-5. For keyboard output, use **Configure Keys** to assign your preferred keys.
-6. Enable **Start Output** and test the input in your game.
+1. 3D Print [this Shifter](https://makerworld.com/models/1606142?appSharePlatform=copy)
+2. Connect your camera and launch ShiftTracker.
+3. Select your camera. If necessary, adjust rotation, mirroring, or use **Select Region**.
+4. Click **Train All** and hold each displayed position still. The application collects approximately 50 measurements per state.
+5. Under **Output**, select V1, V2, or V3 and choose Keyboard or vJoy.
+6. For keyboard output, use **Configure Keys** to assign your preferred keys.
+7. Enable **Start Output** and test the input in your game.
 
 For reliable results, the camera should be securely mounted and keep the gear knob, guide, and marker visible at all times. If the camera position changes significantly, put the shifter in neutral and select **Recalibrate**. A complete retraining is normally not necessary.
 
