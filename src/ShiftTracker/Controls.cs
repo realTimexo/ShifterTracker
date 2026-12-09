@@ -240,6 +240,9 @@ internal sealed class PreviewView : Control
     private bool smValid;
 
     public bool EditCrop { get; set; }
+    private bool pickMode;
+    public bool PickMode { get => pickMode; set { pickMode = value; Cursor = value ? Cursors.Cross : Cursors.Default; Invalidate(); } }
+    public event Action<float, float>? ColorPicked;
     public RectangleF Crop { get => crop; set { crop = value; Invalidate(); } }
     public string Hint { get => hint; set { hint = value; Invalidate(); } }
     public event Action<RectangleF>? CropChanged;
@@ -299,6 +302,8 @@ internal sealed class PreviewView : Control
             if (EditCrop) pen.DashStyle = DashStyle.Dash;
             g.DrawRectangle(pen, cs.X, cs.Y, cs.Width, cs.Height);
         }
+        if (PickMode)
+            Theme.Text(g, Loc.T("Klicke im Livebild auf die farbige Fläche rund um das dunkle Loch des Knaufs."), Theme.Ui(10, FontStyle.Bold), Theme.Warn, new RectangleF(ir.X, ir.Y + 8, ir.Width, 26));
         if (EditCrop)
         {
             using var hb = new SolidBrush(Theme.Warn);
@@ -350,6 +355,25 @@ internal sealed class PreviewView : Control
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
+        if (PickMode && image != null && e.Button == MouseButtons.Left)
+        {
+            var ir0 = ImageRect();
+            if (ir0.Contains(e.Location))
+            {
+                int px = (int)((e.X - ir0.X) / ir0.Width * image.Width), py = (int)((e.Y - ir0.Y) / ir0.Height * image.Height);
+                long r = 0, gg = 0, bb = 0; int n = 0;
+                for (int yy = py - 2; yy <= py + 2; yy++)
+                    for (int xx = px - 2; xx <= px + 2; xx++)
+                        if (xx >= 0 && yy >= 0 && xx < image.Width && yy < image.Height) { var c = image.GetPixel(xx, yy); r += c.R; gg += c.G; bb += c.B; n++; }
+                if (n > 0)
+                {
+                    var avg = Color.FromArgb((int)(r / n), (int)(gg / n), (int)(bb / n));
+                    PickMode = false;
+                    ColorPicked?.Invoke(avg.GetHue() / 2f, avg.GetSaturation());
+                }
+            }
+            return;
+        }
         if (!EditCrop || image == null || e.Button != MouseButtons.Left) return;
         var ir = ImageRect();
         dragMode = HitHandle(CropOnScreen(ir), e.Location);

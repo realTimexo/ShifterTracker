@@ -36,11 +36,26 @@ internal class DarkForm : Form
 
 internal sealed class SettingsForm : DarkForm
 {
-    private readonly ComboBox resolution = new(), language = new();
-    public string Language => language.SelectedIndex == 1 ? "en" : "de";
+    private static readonly int?[] PresetHues = { null, 0, 12, 30, 60, 90, 120, 140, 165 };
+    private readonly ComboBox resolution = new(), language = new(), colour = new();
     private readonly NumericUpDown settle = new(), tolerance = new(), gap = new();
     private readonly CheckBox adapt = new(), doublePress = new();
-    public bool ResetMarker { get; private set; }
+    private readonly int? originalHue;
+    private readonly int? customHue;
+    private bool colourTouched;
+
+    public bool PickRequested { get; private set; }
+    public string Language => language.SelectedIndex == 1 ? "en" : "de";
+    public bool ColorChanged => colourTouched;
+    public int? ChosenHue
+    {
+        get
+        {
+            int i = colour.SelectedIndex;
+            if (i <= 0) return null;
+            return i < PresetHues.Length ? PresetHues[i] : customHue;
+        }
+    }
 
     public SettingsForm(AppSettings s)
     {
@@ -48,7 +63,7 @@ internal sealed class SettingsForm : DarkForm
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false; MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(440, 520);
+        ClientSize = new Size(440, 600);
 
         int y = 20;
         Controls.Add(Lbl("SPRACHE / LANGUAGE", 20, y, 250, true, 8.5f, FontStyle.Bold)); y += 28;
@@ -56,6 +71,7 @@ internal sealed class SettingsForm : DarkForm
         language.Items.AddRange(new object[] { "Deutsch", "English" });
         language.SelectedIndex = s.Language == "en" ? 1 : 0;
         language.Location = new Point(290, y); language.Width = 130; Controls.Add(language); y += 46;
+
         Controls.Add(Lbl(Loc.T("KAMERA"), 20, y, 200, true, 8.5f, FontStyle.Bold)); y += 28;
         Controls.Add(Lbl(Loc.T("Auflösung (gilt ab nächster Verbindung)"), 20, y + 4, 250));
         StyleCombo(resolution);
@@ -64,10 +80,32 @@ internal sealed class SettingsForm : DarkForm
         resolution.Location = new Point(290, y); resolution.Width = 130; Controls.Add(resolution); y += 46;
 
         Controls.Add(Lbl(Loc.T("ERKENNUNG"), 20, y, 200, true, 8.5f, FontStyle.Bold)); y += 28;
+        Controls.Add(Lbl(Loc.T("Markerfarbe"), 20, y + 4, 250));
+        StyleCombo(colour);
+        colour.Items.AddRange(new object[] { Loc.T("Automatisch"), Loc.T("Rot"), Loc.T("Orange"), Loc.T("Gelb"), Loc.T("Grün"), Loc.T("Türkis"), Loc.T("Blau"), Loc.T("Violett"), Loc.T("Pink") });
+        originalHue = s.MarkerHue;
+        int sel = 0;
+        if (originalHue != null)
+        {
+            sel = -1;
+            for (int i = 1; i < PresetHues.Length; i++)
+            {
+                int d = Math.Abs(PresetHues[i]!.Value - originalHue.Value);
+                if (Math.Min(d, 180 - d) <= 6) { sel = i; break; }
+            }
+            if (sel < 0) { customHue = originalHue; colour.Items.Add(Loc.T("Im Bild gewählt")); sel = PresetHues.Length; }
+        }
+        colour.SelectedIndex = sel;
+        colour.SelectedIndexChanged += (_, _) => colourTouched = true;
+        colour.Location = new Point(290, y); colour.Width = 130; Controls.Add(colour); y += 40;
+        var pick = new FlatButton { Text = Loc.T("Farbe im Bild wählen"), Location = new Point(20, y), Size = new Size(400, 34) };
+        pick.Click += (_, _) => { PickRequested = true; DialogResult = DialogResult.OK; };
+        Controls.Add(pick); y += 50;
+
         Controls.Add(Lbl(Loc.T("Stabilität Gänge (ms)"), 20, y + 4, 250));
         Num(settle, 0, 500, s.SettleMs, 0, 5, 290, y); y += 36;
         Controls.Add(Lbl(Loc.T("Toleranz (kleiner = strenger)"), 20, y + 4, 250));
-        Num(tolerance, 2.5m, 12, (decimal)s.Tolerance, 1, 0.5m, 290, y); y += 36;
+        Num(tolerance, 2.5m, 14, (decimal)s.Tolerance, 1, 0.5m, 290, y); y += 36;
         adapt.Text = Loc.T("Positionen automatisch langsam nachführen");
         adapt.Checked = s.AutoAdapt; adapt.Location = new Point(20, y); adapt.Size = new Size(400, 24); adapt.ForeColor = Theme.Ink; Controls.Add(adapt); y += 40;
 
@@ -77,12 +115,10 @@ internal sealed class SettingsForm : DarkForm
         Controls.Add(Lbl(Loc.T("Abstand zwischen den Drücken (ms)"), 20, y + 4, 260));
         Num(gap, 20, 500, s.DoublePressGapMs, 0, 5, 290, y); y += 50;
 
-        var reset = new FlatButton { Text = Loc.T("Markerfarbe neu erkennen"), Location = new Point(20, y), Size = new Size(220, 36) };
-        reset.Click += (_, _) => { ResetMarker = true; reset.Text = Loc.T("Wird neu erkannt ✓"); reset.Toggled = true; reset.Invalidate(); };
-        Controls.Add(reset);
-        var ok = new FlatButton { Text = Loc.T("Übernehmen"), Kind = ButtonKind.Primary, Location = new Point(300, y), Size = new Size(120, 36), DialogResult = DialogResult.OK };
+        var ok = new FlatButton { Text = Loc.T("Übernehmen"), Kind = ButtonKind.Primary, Location = new Point(300, y), Size = new Size(120, 36) };
+        ok.Click += (_, _) => DialogResult = DialogResult.OK;
         Controls.Add(ok);
-        AcceptButton = ok;
+        ClientSize = new Size(440, y + 56);
     }
 
     private void Num(NumericUpDown n, decimal min, decimal max, decimal value, int decimals, decimal step, int x, int y)
@@ -103,6 +139,7 @@ internal sealed class SettingsForm : DarkForm
         s.AutoAdapt = adapt.Checked;
         s.DoublePress = doublePress.Checked;
         s.DoublePressGapMs = (int)gap.Value;
+        s.CamProfile = -1;   // nach Auflösungswechsel Kameraprofil neu bestimmen
         s.EnsureValid();
     }
 }
@@ -141,9 +178,9 @@ internal sealed class KeysForm : DarkForm
         }
         hint = Lbl("", 20, y + 6, 400, true);
         Controls.Add(hint);
-        var ok = new FlatButton { Text = Loc.T("Fertig"), Kind = ButtonKind.Primary, Location = new Point(300, 470), Size = new Size(120, 36), DialogResult = DialogResult.OK };
+        var ok = new FlatButton { Text = Loc.T("Fertig"), Kind = ButtonKind.Primary, Location = new Point(300, 470), Size = new Size(120, 36) };
+        ok.Click += (_, _) => DialogResult = DialogResult.OK;
         Controls.Add(ok);
-        AcceptButton = null;
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)

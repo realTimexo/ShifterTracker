@@ -108,6 +108,16 @@ internal sealed class MainForm : DarkForm
             settings.Crop = new double[] { r.X, r.Y, r.Width, r.Height };
             Log(Loc.T("Ausschnitt gesetzt: ") + (int)(r.Width * 100) + " % × " + (int)(r.Height * 100) + " %");
         };
+        preview.ColorPicked += (hue, sat) =>
+        {
+            if (sat < 0.15f)
+            {
+                MessageBox.Show(this, Loc.T("Farbe zu blass – bitte auf die farbige Fläche klicken."), "Shift Tracker");
+                preview.PickMode = true;
+                return;
+            }
+            engine.SetMarkerHue((int)Math.Round(hue) % 180);
+        };
         previewHost.Controls.Add(preview);
         mainGrid.Controls.Add(previewHost, 0, 0);
         mainGrid.Controls.Add(BuildStatusBar(), 0, 1);
@@ -228,12 +238,12 @@ internal sealed class MainForm : DarkForm
             engine.ReleaseOutputs();
             Log(Loc.T("Modus: ") + (settings.HoldMode ? Loc.T("V3 (Taste halten, N kurz)") : settings.V2 ? Loc.T("V2 (mit N-L / N-R)") : Loc.T("V1 (direkt)")));
         };
-        outputSeg.Items = new[] { Loc.T("Tastatur"), Loc.T("vJoy-Controller") };
+        outputSeg.Items = new[] { Loc.T("Tastatur"), "vJoy", "Xbox 360" };
         outputSeg.Bounds = new Rectangle(16, 90, 348, 36);
-        outputSeg.Selected = settings.Output == "vjoy" ? 1 : 0;
+        outputSeg.Selected = settings.Output == "vjoy" ? 1 : settings.Output == "xbox" ? 2 : 0;
         outputSeg.SelectionChanged += (_, _) =>
         {
-            settings.Output = outputSeg.Selected == 1 ? "vjoy" : "keys";
+            settings.Output = outputSeg.Selected == 1 ? "vjoy" : outputSeg.Selected == 2 ? "xbox" : "keys";
             engine.ReleaseOutputs();
         };
         var keysBtn = new FlatButton { Text = Loc.T("Tasten belegen …"), Bounds = new Rectangle(16, 138, 170, 38) };
@@ -249,7 +259,8 @@ internal sealed class MainForm : DarkForm
             if (f.ShowDialog(this) != DialogResult.OK) return;
             bool langChanged = f.Language != settings.Language;
             f.ApplyTo(settings);
-            if (f.ResetMarker) engine.ResetMarkerColor();
+            if (f.ColorChanged) engine.SetMarkerHue(f.ChosenHue);
+            if (f.PickRequested) preview.PickMode = true;
             SettingsStore.Save(settings);
             if (langChanged && MessageBox.Show(this, "Die Sprache gilt nach einem Neustart. Jetzt neu starten?\nThe language applies after a restart. Restart now?", "Shift Tracker", MessageBoxButtons.YesNo) == DialogResult.Yes)
                 Application.Restart();
@@ -326,12 +337,18 @@ internal sealed class MainForm : DarkForm
         if (autoConnect && cameraCombo.Items.Count > 0 && !engine.Running) ToggleConnect();
     }
 
-    private void ToggleConnect()
+    private async void ToggleConnect()
     {
         if (engine.Running) { engine.SetArmed(false); UpdateArmButton(); engine.Disconnect(); SetConnected(false); return; }
         if (cameraCombo.SelectedItem == null) { MessageBox.Show(this, Loc.T("Bitte zuerst eine Kamera auswählen."), "Shift Tracker"); return; }
         int index = int.Parse(cameraCombo.SelectedItem.ToString()!.Split(' ').Last());
-        if (!engine.Connect(index, out string error)) { MessageBox.Show(this, error, "Shift Tracker"); return; }
+        connectBtn.Enabled = false;
+        statusLabel.Text = Loc.T("●  Verbinde …");
+        statusLabel.ForeColor = Theme.Warn;
+        string? error = null;
+        bool connected = await Task.Run(() => engine.Connect(index, out error));
+        connectBtn.Enabled = true;
+        if (!connected) { SetConnected(false); MessageBox.Show(this, error ?? "", "Shift Tracker"); return; }
         settings.Camera = index;
         SetConnected(true);
     }

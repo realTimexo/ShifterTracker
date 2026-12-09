@@ -149,6 +149,7 @@ internal sealed class TrackerEngine : IDisposable
     private volatile LearnSession? learn;
     private FrameInfo? latest;
     private VJoyOutput? vjoy;
+    private XboxOutput? xbox;
     private string? heldKey;   // nur im Ausgabe-Thread benutzt
     private string? activeState, candidate;
     private long candSince;
@@ -189,27 +190,102 @@ internal sealed class TrackerEngine : IDisposable
         return found;
     }
 
+    private (VideoCaptureAPIs Api, bool Mjpg, int Res)[] Profiles()
+    {
+        int r = Math.Clamp(settings.Resolution, 0, 2);
+        return new[]
+        {
+            (VideoCaptureAPIs.DSHOW, true, r), (VideoCaptureAPIs.DSHOW, false, r), (VideoCaptureAPIs.MSMF, false, r),
+            (VideoCaptureAPIs.DSHOW, true, 0), (VideoCaptureAPIs.DSHOW, false, 0), (VideoCaptureAPIs.MSMF, false, 0),
+            (VideoCaptureAPIs.DSHOW, false, -1)
+        };
+    }
+
+    private VideoCapture? OpenProfile(int index, (VideoCaptureAPIs Api, bool Mjpg, int Res) p)
+    {
+        var cap = new VideoCapture(index, p.Api);
+        if (!cap.IsOpened()) { cap.Dispose(); return null; }
+        try
+        {
+            if (p.Mjpg) cap.Set(VideoCaptureProperties.FourCC, VideoWriter.FourCC('M', 'J', 'P', 'G'));
+            if (p.Res >= 0)
+            {
+                cap.Set(VideoCaptureProperties.FrameWidth, Resolutions[p.Res].W);
+                cap.Set(VideoCaptureProperties.FrameHeight, Resolutions[p.Res].H);
+            }
+            cap.Set(VideoCaptureProperties.Fps, 30);
+        }
+        catch { }
+        return cap;
+    }
+
+    /// <summary>Misst Bildrate und Helligkeit: schwarze oder ruckelnde Profile werden verworfen.</summary>
+    private static (double Fps, double Bright) Probe(VideoCapture cap)
+    {
+        using var f = new Mat();
+        for (int i = 0; i < 12; i++) { try { cap.Read(f); } catch { } }
+        var sw = Stopwatch.StartNew();
+        int good = 0;
+        double bright = 0;
+        while (sw.ElapsedMilliseconds < 900)
+        {
+            bool ok;
+            try { ok = cap.Read(f) && !f.Empty() && f.Channels() == 3; } catch { ok = false; }
+            if (ok)
+            {
+                good++;
+                var m = Cv2.Mean(f);
+                bright = Math.Max(bright, (m.Val0 + m.Val1 + m.Val2) / 3);
+            }
+            else Thread.Sleep(5);
+        }
+        return (good * 1000.0 / Math.Max(1, sw.ElapsedMilliseconds), bright);
+    }
+
     public bool Connect(int index, out string error)
     {
         Disconnect();
         error = "";
         try
         {
-            var cap = new VideoCapture(index, VideoCaptureAPIs.DSHOW);
-            if (!cap.IsOpened()) { cap.Dispose(); error = Loc.T("Kamera konnte nicht geöffnet werden."); return false; }
-            var res = Resolutions[Math.Clamp(settings.Resolution, 0, 2)];
-            cap.Set(VideoCaptureProperties.FourCC, VideoWriter.FourCC('M', 'J', 'P', 'G'));
-            cap.Set(VideoCaptureProperties.FrameWidth, res.W);
-            cap.Set(VideoCaptureProperties.FrameHeight, res.H);
-            cap.Set(VideoCaptureProperties.Fps, 60);
-            capture = cap;
+            var profiles = Profiles();
+            var order = new List<int>();
+            if (settings.CamProfile >= 0 && settings.CamProfile < profiles.Length) order.Add(settings.CamProfile);
+            for (int i = 0; i < profiles.Length; i++) if (!order.Contains(i)) order.Add(i);
+
+            VideoCapture? chosen = null;
+            int chosenIdx = -1, fallbackIdx = -1;
+            double fallbackFps = 0;
+            foreach (int pi in order)
+            {
+                var cap = OpenProfile(index, profiles[pi]);
+                if (cap == null) continue;
+                var (fps, bright) = Probe(cap);
+                Log?.Invoke("Profil " + (pi + 1) + ": " + fps.ToString("F0") + " fps, " + Loc.T("Helligkeit ") + bright.ToString("F0"));
+                if (bright >= 3 && fps >= 12) { chosen = cap; chosenIdx = pi; break; }
+                if (bright >= 3 && fps > fallbackFps) { fallbackFps = fps; fallbackIdx = pi; }
+                cap.Release();
+                cap.Dispose();
+            }
+            if (chosen == null && fallbackIdx >= 0) { chosen = OpenProfile(index, profiles[fallbackIdx]); chosenIdx = fallbackIdx; }
+            if (chosen == null) { error = Loc.T("Kamera liefert nur ein schwarzes Bild oder lässt sich nicht öffnen. Prüfe, ob ein anderes Programm sie benutzt."); return false; }
+
+            settings.CamProfile = chosenIdx;
+            capture = chosen;
             running = true;
             thread = new Thread(Loop) { IsBackground = true, Name = "ShiftTracker.Camera" };
             thread.Start();
-            Log?.Invoke(Loc.T("Kamera ") + index + Loc.T(" verbunden (") + (int)cap.Get(VideoCaptureProperties.FrameWidth) + "×" + (int)cap.Get(VideoCaptureProperties.FrameHeight) + ")");
+            Log?.Invoke(Loc.T("Kamera ") + index + Loc.T(" verbunden (") + (int)chosen.Get(VideoCaptureProperties.FrameWidth) + "×" + (int)chosen.Get(VideoCaptureProperties.FrameHeight) + ")");
             return true;
         }
         catch (Exception ex) { error = ex.Message; return false; }
+    }
+
+    /// <summary>Markerfarbe festlegen (OpenCV-Farbton 0..179) oder null = automatisch.</summary>
+    public void SetMarkerHue(int? hue)
+    {
+        detector.LockedHue = hue;
+        Log?.Invoke(hue == null ? Loc.T("Markerfarbe wird neu erkannt …") : Loc.T("Markerfarbe gesetzt (Farbton ") + hue + ")");
     }
 
     public void Disconnect()
@@ -232,7 +308,7 @@ internal sealed class TrackerEngine : IDisposable
     public void SetArmed(bool on)
     {
         armed = on;
-        if (!on) pump.Enqueue(() => { vjoy?.ReleaseActiveButton(); ReleaseHeldKey(); });
+        if (!on) pump.Enqueue(() => { PadReleaseAll(); ReleaseHeldKey(); });
         else if (settings.HoldMode && activeState != null)
         {
             string st = activeState, mode = settings.Output;
@@ -266,7 +342,7 @@ internal sealed class TrackerEngine : IDisposable
 
     public void ReleaseOutputs()
     {
-        pump.Enqueue(() => { ReleaseHeldKey(); vjoy?.Dispose(); vjoy = null; });
+        pump.Enqueue(() => { ReleaseHeldKey(); PadDisposeAll(); });
     }
 
     /// <summary>Schreibt Modell und Markerfarbe in die Einstellungen (vor dem Speichern aufrufen).</summary>
@@ -531,6 +607,43 @@ internal sealed class TrackerEngine : IDisposable
         pump.Enqueue(() => Emit(seq, dbl, mode, v2, keys, gap));
     }
 
+    private bool EnsurePad(string mode, bool v2)
+    {
+        if (mode != "xbox") return EnsureVJoy(v2);
+        if (xbox != null) return true;
+        try
+        {
+            xbox = new XboxOutput();
+            Log?.Invoke(Loc.T("Xbox-Controller verbunden"));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log?.Invoke(ex.Message);
+            return false;
+        }
+    }
+
+    private void PadPress(string mode, string state, bool v2)
+    {
+        if (mode == "xbox") xbox!.Press(state);
+        else vjoy!.SetStateButton((byte)States.VJoyButton(state, v2));
+    }
+
+    private void PadReleaseAll()
+    {
+        try { vjoy?.ReleaseActiveButton(); } catch { }
+        try { xbox?.Release(); } catch { }
+    }
+
+    private void PadDisposeAll()
+    {
+        try { vjoy?.Dispose(); } catch { }
+        vjoy = null;
+        try { xbox?.Dispose(); } catch { }
+        xbox = null;
+    }
+
     private bool EnsureVJoy(bool v2)
     {
         if (vjoy != null) return true;
@@ -555,13 +668,13 @@ internal sealed class TrackerEngine : IDisposable
     /// <summary>V3: Gang = Taste gedrückt halten, bis ein anderer Zustand erkannt wird. Neutral = nur ein kurzer Tastendruck.</summary>
     private void HoldEmit(string state, string mode, Dictionary<string, string> keys)
     {
-        if (mode == "vjoy")
+        if (mode != "keys")
         {
-            if (!EnsureVJoy(false)) return;
+            if (!EnsurePad(mode, false)) return;
             try
             {
-                vjoy!.SetStateButton((byte)States.VJoyButton(state, false));   // ersetzt den vorher gehaltenen Button
-                if (state == "N") { Thread.Sleep(60); vjoy.ReleaseActiveButton(); }
+                PadPress(mode, state, false);   // ersetzt den vorher gehaltenen Button
+                if (state == "N") { Thread.Sleep(60); PadReleaseAll(); }
             }
             catch (Exception ex) { Log?.Invoke(Loc.T("vJoy-Ausgabe fehlgeschlagen: ") + ex.Message); }
             return;
@@ -583,10 +696,10 @@ internal sealed class TrackerEngine : IDisposable
         {
             string st = seq[i];
             bool last = i == seq.Count - 1;
-            if (mode == "vjoy")
+            if (mode != "keys")
             {
-                if (!EnsureVJoy(v2)) return;
-                try { vjoy!.SetStateButton((byte)States.VJoyButton(st, v2)); }
+                if (!EnsurePad(mode, v2)) return;
+                try { PadPress(mode, st, v2); }
                 catch (Exception ex) { Log?.Invoke(Loc.T("vJoy-Ausgabe fehlgeschlagen: ") + ex.Message); return; }
                 if (!last) Thread.Sleep(45);
             }
@@ -607,7 +720,7 @@ internal sealed class TrackerEngine : IDisposable
     public void Dispose()
     {
         Disconnect();
-        pump.Enqueue(() => { ReleaseHeldKey(); vjoy?.Dispose(); vjoy = null; });
+        pump.Enqueue(() => { ReleaseHeldKey(); PadDisposeAll(); });
         pump.Dispose();
     }
 }

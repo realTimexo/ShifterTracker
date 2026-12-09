@@ -151,6 +151,24 @@ internal static class Loc
         ["vJoyInterface.dll wurde nicht gefunden. Für die virtuelle Joystick-Ausgabe muss vJoy separat installiert sein."] = "vJoyInterface.dll was not found. vJoy must be installed separately for virtual joystick output.",
         ["vJoy-Gerät 1 hat nur {0} Buttons. Aktiviere in vJoyConf mindestens {1} Buttons."] = "vJoy device 1 has only {0} buttons. Enable at least {1} buttons in vJoyConf.",
         ["vJoy konnte Button {0} nicht freigeben."] = "vJoy could not release button {0}.",
-        ["vJoy konnte Button {0} nicht drücken."] = "vJoy could not press button {0}."
+        ["vJoy konnte Button {0} nicht drücken."] = "vJoy could not press button {0}.",
+        ["Automatisch"] = "Automatic",
+        ["Rot"] = "Red",
+        ["Gelb"] = "Yellow",
+        ["Grün"] = "Green",
+        ["Türkis"] = "Teal",
+        ["Blau"] = "Blue",
+        ["Violett"] = "Purple",
+        ["Im Bild gewählt"] = "Picked in image",
+        ["Markerfarbe"] = "Marker colour",
+        ["Farbe im Bild wählen"] = "Pick colour in image",
+        ["Klicke im Livebild auf die farbige Fläche rund um das dunkle Loch des Knaufs."] = "Click the coloured area around the knob's dark hole in the live image.",
+        ["Farbe zu blass – bitte auf die farbige Fläche klicken."] = "Colour too pale – click directly on the coloured area.",
+        ["Markerfarbe gesetzt (Farbton "] = "Marker colour set (hue ",
+        ["ViGEmBus-Treiber nicht gefunden. Installiere ViGEmBus (wird auch von x360ce verwendet) und starte die App neu."] = "ViGEmBus driver not found. Install ViGEmBus (also used by x360ce) and restart the app.",
+        ["Xbox-Controller verbunden"] = "Xbox controller connected",
+        ["Helligkeit "] = "brightness ",
+        ["Kamera liefert nur ein schwarzes Bild oder lässt sich nicht öffnen. Prüfe, ob ein anderes Programm sie benutzt."] = "The camera only delivers a black image or cannot be opened. Check whether another program is using it.",
+        ["●  Verbinde …"] = "●  Connecting …"
     };
 }
