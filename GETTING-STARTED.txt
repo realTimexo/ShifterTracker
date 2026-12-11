@@ -1,22 +1,17 @@
-ShiftTracker V3 – Schnellstart
-===============================
+ShiftTracker V3.1 – Schnellstart
+=================================
 
-1. ShiftTracker-v3.0.0-win-x64.exe starten.
+1. ShiftTracker-v3.1.0-win-x64.exe starten.
 2. Kamera auswählen und Livebild prüfen.
-3. Bei Bedarf Drehung, Spiegelung oder Ausschnitt anpassen.
-4. „Alle einlernen“ starten und die angezeigten Gangpositionen ruhig halten.
-5. V1, V2 oder V3 auswählen.
-6. Tastatur oder vJoy als Ausgabe wählen.
-7. Tasten belegen und anschließend „Ausgabe starten“ aktivieren.
+3. Unter Einstellungen Markerfarbe automatisch wählen oder „Farbe im Bild wählen“ benutzen.
+4. Falls nötig Drehung, Spiegelung oder Ausschnitt anpassen.
+5. „Alle einlernen“ starten und die angezeigten Positionen ruhig halten.
+6. V1, V2 oder V3 auswählen.
+7. Tastatur, vJoy oder Xbox 360 auswählen und die Belegungen prüfen.
+8. „Ausgabe starten“ aktivieren und zuerst im Stand testen.
 
-Hinweise
---------
-- Nach Programmstart ist die Ausgabe aus Sicherheitsgründen pausiert.
-- Bei kleiner Kameraverschiebung Neutral wählen und „Neu ausrichten“ verwenden.
-- Die Kamera sollte fest montiert sein und den Knauf samt Führung vollständig sehen.
-- Bei Problemen zuerst Tastaturausgabe statt vJoy testen.
-- Einstellungen und gelernte Zahlenwerte liegen unter:
-  %APPDATA%\ShiftTracker\settings.v3.json
+Xbox 360 benötigt den ViGEmBus-Treiber. vJoy benötigt eine separate vJoy-Installation.
+Nach Programmstart bleibt die Ausgabe pausiert. Bei einer Kameraverschiebung Neutral wählen und „Neu ausrichten“ verwenden.
 
 Weitere Details:
 https://github.com/realTimexo/ShifterTracker#readme

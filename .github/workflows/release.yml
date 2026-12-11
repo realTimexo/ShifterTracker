@@ -5,6 +5,17 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version, for example 3.1.0'
+        required: true
+        default: '3.1.0'
+        type: string
+      prerelease:
+        description: 'Publish as a pre-release'
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -16,14 +27,23 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Validate tag matches project version
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Validate release version
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
-          $tagVersion = [regex]::Match($env:GITHUB_REF_NAME, '^v(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$').Groups['version'].Value
-          if (-not $tagVersion) { throw "Unsupported release tag: $env:GITHUB_REF_NAME" }
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            $releaseVersion = '${{ inputs.version }}'
+          } else {
+            $releaseVersion = $env:GITHUB_REF_NAME -replace '^v', ''
+          }
+          if ($releaseVersion -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') {
+            throw "Unsupported release version: $releaseVersion"
+          }
           $projectVersion = [regex]::Match((Get-Content 'src/ShiftTracker/ShiftTracker.csproj' -Raw), '<Version>([^<]+)</Version>').Groups[1].Value
-          if ($tagVersion -ne $projectVersion) { throw "Tag version $tagVersion does not match project version $projectVersion." }
+          if ($releaseVersion -ne $projectVersion) {
+            throw "Release version $releaseVersion does not match project version $projectVersion."
+          }
+          Write-Host "Releasing ShiftTracker $releaseVersion"
 
       - name: Set up .NET 8
         uses: actions/setup-dotnet@v4
@@ -35,12 +55,13 @@ jobs:
         run: ./scripts/build-windows.ps1
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+          target_commitish: ${{ github.sha }}
           generate_release_notes: true
           overwrite_files: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || contains(github.ref_name, '-') }}
           files: |
             artifacts/ShiftTracker-v*-win-x64.exe
             artifacts/ShiftTracker-v*-win-x64.exe.sha256

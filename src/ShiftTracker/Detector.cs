@@ -73,13 +73,13 @@ internal sealed class MarkerDetector
     /// <summary>Mit Verfolgung: Nach einem Treffer wird der Knauf in der Nähe der letzten Position bevorzugt und mit gelockerten Bedingungen gesucht.</summary>
     public Observation? Detect(Mat frame, Rect crop)
     {
-        var o = DetectCore(frame, crop);
+        var o = DetectCore(frame, crop, false) ?? (lockedHue != null ? DetectCore(frame, crop, true) : null);
         if (o != null) { lastCx = o.Cx; lastCy = o.Cy; lastSize = o.Size; missed = 0; }
         else if (missed < 999) missed++;
         return o;
     }
 
-    private Observation? DetectCore(Mat frame, Rect crop)
+    private Observation? DetectCore(Mat frame, Rect crop, bool relaxed)
     {
         double frameW = frame.Width;
         double scale = Math.Min(1.0, AnalysisWidth / (double)crop.Width);
@@ -101,10 +101,11 @@ internal sealed class MarkerDetector
         foreach (var pv in pre) hist[pv]++;
         int acc = 0, p95 = 255, limit = (int)(pre.Length * 0.05);
         for (int v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= limit) { p95 = v; break; } }
-        double gain = Math.Clamp(150.0 / Math.Max(25, p95), 1.0, 5.0);
+        double gain = Math.Clamp(150.0 / Math.Max(25, p95), 0.5, 5.0);
+        if (relaxed && p95 >= 200) gain = Math.Min(gain, 0.6);
         using var boosted = new Mat();
         Mat src = blur;
-        if (gain > 1.15) { Cv2.ConvertScaleAbs(blur, boosted, gain, 0); src = boosted; }
+        if (gain > 1.15 || gain < 0.87) { Cv2.ConvertScaleAbs(blur, boosted, gain, 0); src = boosted; }
         using var hsvMat = new Mat();
         Cv2.CvtColor(src, hsvMat, ColorConversionCodes.BGR2HSV);
         using var grayMat = new Mat();
@@ -120,10 +121,11 @@ internal sealed class MarkerDetector
 
         // Farbmaske (gesättigt + nicht schwarz), ggf. auf die gelernte Markerfarbe eingeschränkt
         var colored = new byte[total];
+        int satMin = relaxed ? 22 : 45, valMin = relaxed ? 20 : 24, hueTol = relaxed ? 24 : 16;
         int lh = lockedHue ?? -1;
         for (int i = 0; i < total; i++)
         {
-            bool c = hv[i * 3 + 1] > 45 && g[i] > 24;
+            bool c = hv[i * 3 + 1] > satMin && g[i] > valMin;
             if (c && lh < 0)
             {
                 int hh = hv[i * 3];
@@ -133,7 +135,7 @@ internal sealed class MarkerDetector
             {
                 int d = Math.Abs(hv[i * 3] - lh);
                 d = Math.Min(d, 180 - d);
-                c = d <= 16;
+                c = d <= hueTol;
             }
             colored[i] = c ? (byte)1 : (byte)0;
         }
@@ -165,7 +167,7 @@ internal sealed class MarkerDetector
         bool tracking = missed <= 20 && lastSize > 0;
         int bestT = 0, bestSeed = -1, bx = 0, by = 0, bw = 0, bh = 0;
 
-        for (int t = 20; t <= 150; t += 8)
+        for (int t = 20; t <= (relaxed ? 200 : 150); t += 8)
         {
             Array.Clear(visited, 0, total);
             for (int y = 0; y < h; y++)
@@ -236,7 +238,7 @@ internal sealed class MarkerDetector
         if (ringVals.Count < 20) return null;
         ringVals.Sort();
         double rm = ringVals[ringVals.Count / 2];
-        if (rm < 1.15 * hm || rm - hm < 6) return null;
+        if (rm < (relaxed ? 1.08 : 1.15) * hm || rm - hm < (relaxed ? 4 : 6)) return null;
 
         int padR = (int)(.5 * Math.Max(bw, bh));
         int X0 = Math.Max(0, bx - padR), Y0 = Math.Max(0, by - padR);

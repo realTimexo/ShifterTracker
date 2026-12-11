@@ -1,87 +1,65 @@
+# ShiftTracker V3
 
-# ShiftTracker
+ShiftTracker erkennt die Position eines 3D-gedruckten H-Schalthebels per Kamera unter Windows und sendet daraus Tastatur-, vJoy- oder virtuellen Xbox-360-Controller-Input.
 
-Camera-based shifter detection for a 3D-printed H-pattern gear shifter on Windows. ShiftTracker detects the shifter position from a live camera feed and converts it into keyboard or vJoy inputs for racing simulators and other games.
+**Entwicklungsstand:** 3.1.0 · Windows 10/11 x64 · .NET 8 self-contained · Deutsch/Englisch
 
-**Current version:** Release 3.0.0 · Windows 10/11 x64 · .NET 8 self-contained · German/English
+## Was neu in 3.1 ist
 
-## Download
+Die neue Version ergänzt eine auswählbare Markerfarbe. Neben Automatik können Rot, Orange, Gelb, Grün, Cyan, Blau, Violett, Pink oder eine Farbe direkt im Livebild gewählt werden. Bei überbelichteten Bildern folgt automatisch ein zweiter, toleranterer Erkennungslauf.
 
-The ready-to-use Windows version is available on the [GitHub Releases page](https://github.com/realTimexo/ShifterTracker/releases). `ShiftTracker-v3.0.0-win-x64.exe` is the standalone single-file executable. `ShiftTracker-v3.0.0-win-x64.zip` additionally includes the README, Quick Start guide, Changelog, and license files. Matching `.sha256` files are provided for integrity verification.
+Beim Verbinden testet ShiftTracker mehrere Kamera-Profile mit DirectShow/MSMF, MJPG/Standard und verschiedenen Auflösungen. Schwarze oder zu langsame Profile werden verworfen. Zusätzlich gibt es eine virtuelle Xbox-360-Ausgabe über ViGEmBus neben Tastatur und vJoy.
 
-The application does not require a separately installed .NET Runtime. A camera and a compatible shifter are required.
+## Download und Release
 
-## What's New in V3
+Die fertigen Dateien werden auf der [GitHub-Releases-Seite](https://github.com/realTimexo/ShifterTracker/releases) veröffentlicht. Für eine neue Version reicht ein passender Tag wie `v3.1.0`; der Release-Workflow baut die Windows-Dateien, erstellt Prüfsummen und hängt EXE und ZIP automatisch an. Alternativ kann der Workflow in GitHub unter **Actions → Windows release → Run workflow** manuell gestartet werden.
 
-ShiftTracker automatically detects the dark, square marker on the gear shifter. No reference images are required; only numerical measurements are stored. The camera view can be adjusted, rotated, or mirrored, and dark camera images are automatically brightened.
+Die EXE ist self-contained und benötigt keine separat installierte .NET-Runtime. Für Xbox-360-Ausgabe muss ViGEmBus auf Windows installiert sein. Für vJoy-Ausgabe muss vJoy separat installiert und eingerichtet sein.
 
-V1 outputs direct gear signals, optionally using a double pulse. V2 adds neutral gate positions `N-L`, `N`, and `N-R`, even when an intermediate position is skipped during shifting. V3 keeps the key of the detected gear pressed and releases it when the gear changes. Neutral sends only a short pulse. All three versions support both keyboard and vJoy output.
+## Schnellstart
 
-If the marker is temporarily covered by your hand, the last safe state remains active. Small shifts in camera positioning can be tracked automatically. After a larger camera displacement, the shifter is reset to neutral and **Recalibrate** must be performed.
+1. Kamera verbinden und ShiftTracker starten.
+2. Kamera auswählen. Drehung, Spiegelung oder **Ausschnitt wählen** bei Bedarf anpassen.
+3. Unter Einstellungen eine Markerfarbe auswählen oder **Farbe im Bild wählen** benutzen. Die Auswahl erfolgt auf der farbigen Fläche rund um das dunkle Loch.
+4. **Alle einlernen** wählen und jede angezeigte Position ruhig halten. Die App sammelt ungefähr 50 Messungen je Zustand.
+5. V1, V2 oder V3 sowie Tastatur, vJoy oder Xbox 360 auswählen.
+6. Bei Tastatur- oder Controllerausgabe über **Tasten belegen** die gewünschten Belegungen setzen.
+7. **Ausgabe starten** aktivieren und die Eingabe im Spiel testen.
 
-## Quick Start
+V1 gibt direkte Gangsignale aus, V2 ergänzt die Neutralgassen `N-L`, `N` und `N-R`, und V3 hält die Taste des erkannten Gangs gedrückt, bis ein anderer Zustand erkannt wird. Neutral sendet in V3 nur einen kurzen Impuls.
 
-1. 3D Print [this Shifter](https://makerworld.com/models/1606142?appSharePlatform=copy)
-2. Connect your camera and launch ShiftTracker.
-3. Select your camera. If necessary, adjust rotation, mirroring, or use **Select Region**.
-4. Click **Train All** and hold each displayed position still. The application collects approximately 50 measurements per state.
-5. Under **Output**, select V1, V2, or V3 and choose Keyboard or vJoy.
-6. For keyboard output, use **Configure Keys** to assign your preferred keys.
-7. Enable **Start Output** and test the input in your game.
+## Erkennung und Datenschutz
 
-For reliable results, the camera should be securely mounted and keep the gear knob, guide, and marker visible at all times. If the camera position changes significantly, put the shifter in neutral and select **Recalibrate**. A complete retraining is normally not necessary.
+Die Erkennung sucht im ausgewählten Bildbereich nach dem dunklen quadratischen Loch und der farbigen Fläche darum. Gespeichert werden Lage, Größe, Verzerrung und Drehung als Zahlen. Referenzbilder werden nicht angelegt. Unsichere Zwischenpositionen lösen keine neue Ausgabe aus.
 
-## Technology & Privacy
+Kamerabilder werden nur zur Live-Erkennung verarbeitet. Einstellungen und gelernte Zahlenwerte liegen unter `%APPDATA%\ShiftTracker\settings.v3.json`. Nach einer größeren Kameraverschiebung den Hebel in Neutral stellen und **Neu ausrichten** ausführen.
 
-The detection system searches the selected image region for the dark square opening and the surrounding colored area of the marker. Each measurement records position, size, distortion, and rotation as numerical values. Gear positions are classified using a noise-normalized distance to the trained positions. Uncertain intermediate positions do not trigger new outputs.
+## Build aus dem Quellcode
 
-No camera images are permanently stored. Camera frames are processed exclusively for live detection. Only settings and trained numerical data are saved to disk, located at `%APPDATA%\ShiftTracker\settings.v3.json`.
-
-## Building from Source
-
-Requirements: Windows 10/11 x64, PowerShell, and the .NET 8 SDK. Internet access is required during the first restore to download the OpenCvSharp NuGet packages.
+Voraussetzungen sind Windows 10/11 x64, PowerShell und das .NET-8-SDK. Beim ersten Restore wird Internetzugang für OpenCvSharp und ViGEm benötigt.
 
 ```powershell
 ./scripts/build-windows.ps1
 ```
 
-The build results are saved in `artifacts/`: a standalone executable, a ZIP package, and SHA-256 checksums.
+Das Skript erstellt unter `artifacts/` eine self-contained EXE, ein ZIP-Paket und SHA-256-Dateien. Der Versionswert in `src/ShiftTracker/ShiftTracker.csproj` muss mit dem Release-Tag übereinstimmen.
 
-The direct publish command is:
+## Fehlerbehebung
 
-```powershell
-dotnet publish src/ShiftTracker/ShiftTracker.csproj `
-  -c Release -r win-x64 --self-contained true `
-  -p:PublishSingleFile=true `
-  -p:IncludeNativeLibrariesForSelfExtract=true `
-  -p:EnableCompressionInSingleFile=true `
-  -o artifacts/publish
-```
+**Keine Kamera sichtbar:** Kamera in Windows prüfen, andere Programme schließen und ShiftTracker neu starten. Beim Verbinden werden nur Profile mit Bild und ausreichender Bildrate übernommen.
 
-## Troubleshooting
+**Marker wird nicht erkannt:** Licht verbessern, den Ausschnitt enger setzen und eine passende Markerfarbe wählen. Bei weißen oder grauen Markern ist keine Farberkennung möglich.
 
-**No camera detected:** Check the camera in Windows, close other applications using it, verify camera permissions, and restart ShiftTracker.
+**Erkennung springt:** Kamera fest montieren, den Ausschnitt nicht unnötig groß wählen und die Gänge während des Einlernens ruhig halten.
 
-**Marker not detected:** Improve the lighting, narrow the selected region around the gear knob and guide, and use the marker color detection option in Settings.
+**Xbox-Ausgabe funktioniert nicht:** ViGEmBus installieren und die virtuelle Controller-Ausgabe danach erneut starten. Für vJoy muss der vJoy-Treiber separat eingerichtet sein.
 
-**Detection keeps jumping:** Securely mount the camera, avoid unnecessarily large detection regions, and keep each gear position still during training.
+**SmartScreen warnt:** Die Release-Datei ist nicht code-signiert. Prüfsumme mit der veröffentlichten `.sha256`-Datei vergleichen und die Datei aus dem offiziellen Repository laden.
 
-**Incorrect position after moving the camera:** Put the shifter in neutral and select **Recalibrate**. If the viewing angle has changed significantly, retrain all positions.
+## Projektstruktur
 
-**vJoy output not responding:** Check that vJoy is installed and configured correctly. Test keyboard output first to isolate the issue.
+`src/ShiftTracker/` enthält WinForms-App, Erkennung, Kamera-Engine und Ausgabemodule. `scripts/build-windows.ps1` baut die Release-Dateien. `.github/workflows/release.yml` unterstützt Tag-Releases und einen manuellen Start über GitHub Actions.
 
-**SmartScreen warning:** The executable is not code-signed. Compare its checksum with the published `.sha256` file and only download it from the official repository.
+## Lizenz
 
-## Project Structure
-
-`src/ShiftTracker/` contains the WinForms application, detection system, engine, and output modules.
-
-`scripts/build-windows.ps1` creates the reproducible Windows x64 release.
-
-`.github/workflows/release.yml` automatically builds and publishes releases when a `v*` tag is pushed.
-
-The version history is documented in `CHANGELOG.md`.
-
-## License
-
-ShiftTracker is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+ShiftTracker steht unter der MIT-Lizenz. OpenCvSharp und Nefarius.ViGEm.Client bleiben unter ihren jeweiligen Lizenzen. Hinweise stehen in [THIRD-PARTY.md](THIRD-PARTY.md).
