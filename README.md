@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon.png" alt="ShiftTracker Logo" width="160" height="160" style="border-radius: 28px;" />
+  <img src="assets/icon.png" alt="ShiftTracker Logo" width="160" />
 </p>
 
 <h1 align="center">ShiftTracker V3</h1>
