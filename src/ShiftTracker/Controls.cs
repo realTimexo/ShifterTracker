@@ -43,12 +43,11 @@ internal static class Theme
 
 internal enum ButtonKind { Secondary, Primary, Danger }
 
-internal sealed class FlatButton : Control, IButtonControl
+internal sealed class FlatButton : Control
 {
     private bool hover, down;
     public ButtonKind Kind { get; set; } = ButtonKind.Secondary;
     public bool Toggled { get; set; }
-    public DialogResult DialogResult { get; set; } = DialogResult.None;
 
     public FlatButton()
     {
@@ -63,15 +62,6 @@ internal sealed class FlatButton : Control, IButtonControl
     protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
     protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
     protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
-    public void NotifyDefault(bool value) { }
-    public void PerformClick() => OnClick(EventArgs.Empty);
-
-    protected override void OnClick(EventArgs e)
-    {
-        base.OnClick(e);
-        if (DialogResult != DialogResult.None && FindForm() is Form form)
-            form.DialogResult = DialogResult;
-    }
 
     protected override void OnPaint(PaintEventArgs e)
     {

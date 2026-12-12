@@ -13,6 +13,7 @@ internal sealed class MainForm : DarkForm
     private readonly PreviewView preview = new() { Dock = DockStyle.Fill };
     private readonly Label statusLabel = new();
     private readonly ComboBox cameraCombo = new();
+    private List<CameraInfo> cameras = new();
     private readonly FlatButton scanBtn = new() { Text = Loc.T("Suchen") };
     private readonly FlatButton connectBtn = new() { Text = Loc.T("Verbinden"), Kind = ButtonKind.Primary };
     private readonly FlatButton rotateBtn = new();
@@ -77,8 +78,14 @@ internal sealed class MainForm : DarkForm
 
         // Kopfzeile
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Bg };
-        header.Controls.Add(new Label { Text = "Shift Tracker", Font = Theme.Ui(17, FontStyle.Bold), ForeColor = Theme.Ink, AutoSize = true, Location = new Point(0, 8), BackColor = Theme.Bg });
-        header.Controls.Add(new Label { Text = Loc.T("V3 · Kamera-Schaltung"), Font = Theme.Ui(9.5f), ForeColor = Theme.Muted, AutoSize = true, Location = new Point(158, 17), BackColor = Theme.Bg });
+        int titleX = 0;
+        if (AppIcon.Logo != null)
+        {
+            header.Controls.Add(new PictureBox { Image = AppIcon.Logo, SizeMode = PictureBoxSizeMode.Zoom, Bounds = new Rectangle(0, 4, 42, 42), BackColor = Theme.Bg });
+            titleX = 50;
+        }
+        header.Controls.Add(new Label { Text = "Shift Tracker", Font = Theme.Ui(17, FontStyle.Bold), ForeColor = Theme.Ink, AutoSize = true, Location = new Point(titleX, 8), BackColor = Theme.Bg });
+        header.Controls.Add(new Label { Text = Loc.T("V3 · Kamera-Schaltung"), Font = Theme.Ui(9.5f), ForeColor = Theme.Muted, AutoSize = true, Location = new Point(titleX + 158, 17), BackColor = Theme.Bg });
         statusLabel.AutoSize = true; statusLabel.Font = Theme.Ui(10, FontStyle.Bold); statusLabel.BackColor = Theme.Bg;
         statusLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         header.Controls.Add(statusLabel);
@@ -160,6 +167,7 @@ internal sealed class MainForm : DarkForm
         var c = new Card { Title = Loc.T("1 · Kamera & Bildausschnitt"), Bounds = new Rectangle(0, top, 380, 226) };
         StyleCombo(cameraCombo);
         cameraCombo.Bounds = new Rectangle(16, 46, 190, 30);
+        cameraCombo.DropDownWidth = 360;
         scanBtn.Bounds = new Rectangle(214, 44, 66, 34);
         scanBtn.Click += async (_, _) => await ScanAsync(false);
         connectBtn.Bounds = new Rectangle(288, 44, 76, 34);
@@ -327,11 +335,11 @@ internal sealed class MainForm : DarkForm
     private async Task ScanAsync(bool autoConnect)
     {
         scanBtn.Enabled = false;
-        var found = await Task.Run(TrackerEngine.ScanCameras);
+        cameras = await Task.Run(TrackerEngine.ScanCameras);
         scanBtn.Enabled = true;
         cameraCombo.Items.Clear();
-        foreach (var i in found) cameraCombo.Items.Add(Loc.T("Kamera ") + i);
-        int idx = found.IndexOf(settings.Camera);
+        foreach (var cam in cameras) cameraCombo.Items.Add(cam.Name);
+        int idx = cameras.FindIndex(cam => cam.Index == settings.Camera);
         if (cameraCombo.Items.Count > 0) cameraCombo.SelectedIndex = idx >= 0 ? idx : 0;
         SetConnected(engine.Running);
         if (autoConnect && cameraCombo.Items.Count > 0 && !engine.Running) ToggleConnect();
@@ -341,13 +349,15 @@ internal sealed class MainForm : DarkForm
     {
         if (engine.Running) { engine.SetArmed(false); UpdateArmButton(); engine.Disconnect(); SetConnected(false); return; }
         if (cameraCombo.SelectedItem == null) { MessageBox.Show(this, Loc.T("Bitte zuerst eine Kamera auswählen."), "Shift Tracker"); return; }
-        int index = int.Parse(cameraCombo.SelectedItem.ToString()!.Split(' ').Last());
+        int index = cameras[cameraCombo.SelectedIndex].Index;
         connectBtn.Enabled = false;
         statusLabel.Text = Loc.T("●  Verbinde …");
         statusLabel.ForeColor = Theme.Warn;
         string? error = null;
-        bool connected = await Task.Run(() => engine.Connect(index, out error));
-        connectBtn.Enabled = true;
+        bool connected = false;
+        try { connected = await Task.Run(() => engine.Connect(index, out error)); }
+        catch (Exception ex) { error = ex.Message; }
+        finally { connectBtn.Enabled = true; }
         if (!connected) { SetConnected(false); MessageBox.Show(this, error ?? "", "Shift Tracker"); return; }
         settings.Camera = index;
         SetConnected(true);

@@ -173,32 +173,24 @@ internal sealed class TrackerEngine : IDisposable
 
     // ---------------------------------------------------------------- Kamera
 
-    public static List<int> ScanCameras()
-    {
-        var found = new List<int>();
-        for (int i = 0; i < 8; i++)
-        {
-            try
-            {
-                using var c = new VideoCapture(i, VideoCaptureAPIs.DSHOW);
-                if (!c.IsOpened()) continue;
-                using var f = new Mat();
-                if (c.Read(f) && !f.Empty()) found.Add(i);
-            }
-            catch { }
-        }
-        return found;
-    }
+    public static List<CameraInfo> ScanCameras() => CameraCatalog.Scan();
 
-    private (VideoCaptureAPIs Api, bool Mjpg, int Res)[] Profiles()
+    public static (VideoCaptureAPIs Api, bool Mjpg, int Res)[] BuildProfiles(int r)
     {
-        int r = Math.Clamp(settings.Resolution, 0, 2);
+        const VideoCaptureAPIs M = VideoCaptureAPIs.MSMF, D = VideoCaptureAPIs.DSHOW;
         return new[]
         {
-            (VideoCaptureAPIs.DSHOW, true, r), (VideoCaptureAPIs.DSHOW, false, r), (VideoCaptureAPIs.MSMF, false, r),
-            (VideoCaptureAPIs.DSHOW, true, 0), (VideoCaptureAPIs.DSHOW, false, 0), (VideoCaptureAPIs.MSMF, false, 0),
-            (VideoCaptureAPIs.DSHOW, false, -1)
+            (M, true, r), (M, false, r), (D, true, r), (D, false, r),
+            (M, true, 0), (D, true, 0), (M, false, 0), (D, false, 0),
+            (M, false, -1), (D, false, -1)
         };
+    }
+
+    public static string[] ProfileNames(int r)
+    {
+        return BuildProfiles(Math.Clamp(r, 0, 2)).Select(p =>
+            (p.Api == VideoCaptureAPIs.MSMF ? "MSMF" : "DirectShow") + " · " + (p.Mjpg ? "MJPG" : Loc.T("Standard")) + " · " +
+            (p.Res < 0 ? Loc.T("Kameravorgabe") : Resolutions[p.Res].W + "×" + Resolutions[p.Res].H)).ToArray();
     }
 
     private VideoCapture? OpenProfile(int index, (VideoCaptureAPIs Api, bool Mjpg, int Res) p)
@@ -227,7 +219,7 @@ internal sealed class TrackerEngine : IDisposable
         var sw = Stopwatch.StartNew();
         int good = 0;
         double bright = 0;
-        while (sw.ElapsedMilliseconds < 900)
+        while (sw.ElapsedMilliseconds < 700)
         {
             bool ok;
             try { ok = cap.Read(f) && !f.Empty() && f.Channels() == 3; } catch { ok = false; }
@@ -242,27 +234,54 @@ internal sealed class TrackerEngine : IDisposable
         return (good * 1000.0 / Math.Max(1, sw.ElapsedMilliseconds), bright);
     }
 
+    /// <summary>Öffnet und testet ein Profil mit Zeitlimit – hängende Kameratreiber blockieren das Programm nicht mehr.</summary>
+    private (VideoCapture? Cap, double Fps, double Bright) TryProfile(int index, (VideoCaptureAPIs Api, bool Mjpg, int Res) p, int timeoutMs)
+    {
+        var task = Task.Run<(VideoCapture? Cap, double Fps, double Bright)>(() =>
+        {
+            var c = OpenProfile(index, p);
+            if (c == null) return (null, 0.0, 0.0);
+            var (f, b) = Probe(c);
+            return (c, f, b);
+        });
+        try
+        {
+            if (task.Wait(timeoutMs)) return task.Result;
+        }
+        catch { return (null, 0.0, 0.0); }
+        task.ContinueWith(t =>
+        {
+            try { if (t.Status == TaskStatus.RanToCompletion) t.Result.Cap?.Dispose(); } catch { }
+        });
+        return (null, -1.0, 0.0);
+    }
+
     public bool Connect(int index, out string error)
     {
         Disconnect();
         error = "";
         try
         {
-            var profiles = Profiles();
+            var profiles = BuildProfiles(Math.Clamp(settings.Resolution, 0, 2));
             var order = new List<int>();
-            if (settings.CamProfile >= 0 && settings.CamProfile < profiles.Length) order.Add(settings.CamProfile);
-            for (int i = 0; i < profiles.Length; i++) if (!order.Contains(i)) order.Add(i);
+            bool forced = settings.CamForced >= 0 && settings.CamForced < profiles.Length;
+            if (forced) order.Add(settings.CamForced);
+            else
+            {
+                if (settings.CamProfile >= 0 && settings.CamProfile < profiles.Length) order.Add(settings.CamProfile);
+                for (int i = 0; i < profiles.Length; i++) if (!order.Contains(i)) order.Add(i);
+            }
 
             VideoCapture? chosen = null;
             int chosenIdx = -1, fallbackIdx = -1;
             double fallbackFps = 0;
             foreach (int pi in order)
             {
-                var cap = OpenProfile(index, profiles[pi]);
+                var (cap, fps, bright) = TryProfile(index, profiles[pi], 6000);
+                if (fps < 0) { Log?.Invoke(ProfileNames(settings.Resolution)[pi] + ": " + Loc.T("Zeitüberschreitung – übersprungen")); continue; }
                 if (cap == null) continue;
-                var (fps, bright) = Probe(cap);
-                Log?.Invoke("Profil " + (pi + 1) + ": " + fps.ToString("F0") + " fps, " + Loc.T("Helligkeit ") + bright.ToString("F0"));
-                if (bright >= 3 && fps >= 12) { chosen = cap; chosenIdx = pi; break; }
+                Log?.Invoke(ProfileNames(settings.Resolution)[pi] + ": " + fps.ToString("F0") + " fps, " + Loc.T("Helligkeit ") + bright.ToString("F0"));
+                if (bright >= 3 && (forced || fps >= 15)) { chosen = cap; chosenIdx = pi; break; }
                 if (bright >= 3 && fps > fallbackFps) { fallbackFps = fps; fallbackIdx = pi; }
                 cap.Release();
                 cap.Dispose();
@@ -275,7 +294,7 @@ internal sealed class TrackerEngine : IDisposable
             running = true;
             thread = new Thread(Loop) { IsBackground = true, Name = "ShiftTracker.Camera" };
             thread.Start();
-            Log?.Invoke(Loc.T("Kamera ") + index + Loc.T(" verbunden (") + (int)chosen.Get(VideoCaptureProperties.FrameWidth) + "×" + (int)chosen.Get(VideoCaptureProperties.FrameHeight) + ")");
+            Log?.Invoke(Loc.T("Kamera ") + CameraCatalog.NameOf(index) + Loc.T(" verbunden (") + (int)chosen.Get(VideoCaptureProperties.FrameWidth) + "×" + (int)chosen.Get(VideoCaptureProperties.FrameHeight) + ")");
             return true;
         }
         catch (Exception ex) { error = ex.Message; return false; }

@@ -1,17 +1,18 @@
-ShiftTracker V3.1 – Schnellstart
-=================================
+ShiftTracker V3.1 - Quick start
+===============================
 
-1. ShiftTracker-v3.1.0-win-x64.exe starten.
-2. Kamera auswählen und Livebild prüfen.
-3. Unter Einstellungen Markerfarbe automatisch wählen oder „Farbe im Bild wählen“ benutzen.
-4. Falls nötig Drehung, Spiegelung oder Ausschnitt anpassen.
-5. „Alle einlernen“ starten und die angezeigten Positionen ruhig halten.
-6. V1, V2 oder V3 auswählen.
-7. Tastatur, vJoy oder Xbox 360 auswählen und die Belegungen prüfen.
-8. „Ausgabe starten“ aktivieren und zuerst im Stand testen.
+1. Start ShiftTracker-v3.1.0-win-x64.exe.
+2. Pick your camera (shown by its real name) and check the live image.
+3. Settings -> choose the marker colour automatically, or use "Pick colour in image".
+4. If needed, adjust rotation, mirroring and the crop area.
+5. Click "Learn all" and hold each requested position still.
+6. Choose V1, V2 or V3.
+7. Choose Keyboard, vJoy or Xbox 360 and check the key bindings.
+8. Click "START OUTPUT" and test while standing still first.
 
-Xbox 360 benötigt den ViGEmBus-Treiber. vJoy benötigt eine separate vJoy-Installation.
-Nach Programmstart bleibt die Ausgabe pausiert. Bei einer Kameraverschiebung Neutral wählen und „Neu ausrichten“ verwenden.
+Xbox 360 output needs the ViGEmBus driver. vJoy output needs a separate vJoy installation.
+Output stays paused after every start. If the camera moved, shift into Neutral and click "Realign".
+Virtual cameras (e.g. OBS Virtual Camera) are hidden from the camera list on purpose.
 
-Weitere Details:
+More details:
 https://github.com/realTimexo/ShifterTracker#readme

@@ -13,6 +13,7 @@ internal class DarkForm : Form
         Font = Theme.Ui(9.5f);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96F, 96F);
+        if (AppIcon.Window != null) Icon = AppIcon.Window;
     }
 
     protected override void OnHandleCreated(EventArgs e)
@@ -37,7 +38,7 @@ internal class DarkForm : Form
 internal sealed class SettingsForm : DarkForm
 {
     private static readonly int?[] PresetHues = { null, 0, 12, 30, 60, 90, 120, 140, 165 };
-    private readonly ComboBox resolution = new(), language = new(), colour = new();
+    private readonly ComboBox resolution = new(), language = new(), colour = new(), camMode = new();
     private readonly NumericUpDown settle = new(), tolerance = new(), gap = new();
     private readonly CheckBox adapt = new(), doublePress = new();
     private readonly int? originalHue;
@@ -77,7 +78,13 @@ internal sealed class SettingsForm : DarkForm
         StyleCombo(resolution);
         resolution.Items.AddRange(new object[] { "640 × 480", "1280 × 720", "1920 × 1080" });
         resolution.SelectedIndex = s.Resolution;
-        resolution.Location = new Point(290, y); resolution.Width = 130; Controls.Add(resolution); y += 46;
+        resolution.Location = new Point(290, y); resolution.Width = 130; Controls.Add(resolution); y += 36;
+        Controls.Add(Lbl(Loc.T("Kameramodus (bei Glitches oder schwarzem Bild ändern)"), 20, y + 4, 270));
+        StyleCombo(camMode);
+        camMode.Items.Add(Loc.T("Automatisch"));
+        camMode.Items.AddRange(TrackerEngine.ProfileNames(s.Resolution).Cast<object>().ToArray());
+        camMode.SelectedIndex = Math.Clamp(s.CamForced + 1, 0, camMode.Items.Count - 1);
+        camMode.Location = new Point(20, y + 30); camMode.Width = 400; Controls.Add(camMode); y += 76;
 
         Controls.Add(Lbl(Loc.T("ERKENNUNG"), 20, y, 200, true, 8.5f, FontStyle.Bold)); y += 28;
         Controls.Add(Lbl(Loc.T("Markerfarbe"), 20, y + 4, 250));
@@ -139,7 +146,8 @@ internal sealed class SettingsForm : DarkForm
         s.AutoAdapt = adapt.Checked;
         s.DoublePress = doublePress.Checked;
         s.DoublePressGapMs = (int)gap.Value;
-        s.CamProfile = -1;   // nach Auflösungswechsel Kameraprofil neu bestimmen
+        s.CamForced = camMode.SelectedIndex - 1;
+        s.CamProfile = -1;   // nach Änderungen Kameraprofil neu bestimmen
         s.EnsureValid();
     }
 }

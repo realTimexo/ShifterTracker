@@ -4,6 +4,9 @@ $project = Join-Path $repo 'src\ShiftTracker\ShiftTracker.csproj'
 $version = [regex]::Match((Get-Content $project -Raw), '<Version>([^<]+)</Version>').Groups[1].Value
 if (-not $version) { throw 'Could not read the application version from the project file.' }
 
+# Generate the exe icon from assets/icon.png (skipped if the file does not exist)
+& (Join-Path $PSScriptRoot 'make-icon.ps1')
+
 $artifacts = Join-Path $repo 'artifacts'
 $staging = Join-Path $artifacts 'windows-x64'
 $zip = Join-Path $artifacts "ShiftTracker-v$version-win-x64.zip"

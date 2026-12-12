@@ -169,6 +169,12 @@ internal static class Loc
         ["Xbox-Controller verbunden"] = "Xbox controller connected",
         ["Helligkeit "] = "brightness ",
         ["Kamera liefert nur ein schwarzes Bild oder lässt sich nicht öffnen. Prüfe, ob ein anderes Programm sie benutzt."] = "The camera only delivers a black image or cannot be opened. Check whether another program is using it.",
-        ["●  Verbinde …"] = "●  Connecting …"
+        ["●  Verbinde …"] = "●  Connecting …",
+        ["Kameramodus (bei Glitches oder schwarzem Bild ändern)"] = "Camera mode (change if glitchy or black)",
+        ["Standard"] = "Default",
+        ["Kameravorgabe"] = "camera default",
+        ["Zeitüberschreitung – übersprungen"] = "timed out – skipped",
+        ["Orange"] = "Orange",
+        ["Pink"] = "Pink"
     };
 }

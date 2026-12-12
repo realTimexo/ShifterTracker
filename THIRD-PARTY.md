@@ -1,12 +1,12 @@
 # Third-party notices
 
-ShiftTracker selbst steht unter der MIT-Lizenz in `LICENSE`.
+ShiftTracker itself is released under the MIT license in `LICENSE`.
 
-Die Anwendung verwendet folgende externe Komponenten:
+The application uses the following external components:
 
-- **.NET 8 Windows Desktop:** WinForms-Laufzeit und Windows-Anwendungsframework.
-- **OpenCvSharp4 4.10.0.20240616**, **OpenCvSharp4.Extensions 4.10.0.20240616** und **OpenCvSharp4.runtime.win 4.10.0.20240616:** Kamera- und Bildverarbeitung unter Apache-2.0.
-- **Nefarius.ViGEm.Client 1.21.256:** Kommunikation mit einem installierten ViGEmBus-Treiber für die virtuelle Xbox-360-Ausgabe. Der Treiber wird nicht mit ShiftTracker installiert.
-- **vJoy:** optionale virtuelle Joystick-Ausgabe. vJoy wird separat installiert und eingerichtet.
+- **.NET 8 Windows Desktop:** WinForms runtime and Windows application framework.
+- **OpenCvSharp4 4.10.0.20240616**, **OpenCvSharp4.Extensions 4.10.0.20240616** and **OpenCvSharp4.runtime.win 4.10.0.20240616:** camera access and image processing, Apache-2.0.
+- **Nefarius.ViGEm.Client 1.21.256:** talks to an installed ViGEmBus driver for the virtual Xbox 360 output. The driver is not installed by ShiftTracker.
+- **vJoy:** optional virtual joystick output. vJoy is installed and configured separately.
 
-Die exakten Paketversionen sind in `src/ShiftTracker/ShiftTracker.csproj` festgelegt.
+The exact package versions are pinned in `src/ShiftTracker/ShiftTracker.csproj`.

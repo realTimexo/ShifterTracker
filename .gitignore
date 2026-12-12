@@ -3,6 +3,9 @@
 **/obj/
 artifacts/
 
+# Generated from assets/icon.png by scripts/make-icon.ps1 (optional to commit)
+# src/ShiftTracker/app.ico
+
 # Build-time downloaded runtime assemblies; fetched from the pinned upstream release
 src/ShiftTracker/ThirdParty/*.dll
 

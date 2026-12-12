@@ -246,6 +246,7 @@ internal sealed class AppSettings
 
     public string Language { get; set; } = "";
     public int Camera { get; set; }
+    public int CamForced { get; set; } = -1;           // -1 = automatisch, sonst festes Kameraprofil
     public int CamProfile { get; set; } = -1;          // zuletzt funktionierendes Kameraprofil
     public int Resolution { get; set; } = 1;          // 0 = 640x480, 1 = 1280x720, 2 = 1920x1080
     public int Rotation { get; set; }                  // 0..3 (x 90°)
