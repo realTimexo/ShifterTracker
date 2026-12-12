@@ -1,65 +1,120 @@
-# ShiftTracker V3
+<p align="center">
+  <img src="assets/icon.png" alt="ShiftTracker Logo" width="160" height="160" style="border-radius: 28px;" />
+</p>
 
-ShiftTracker erkennt die Position eines 3D-gedruckten H-Schalthebels per Kamera unter Windows und sendet daraus Tastatur-, vJoy- oder virtuellen Xbox-360-Controller-Input.
+<h1 align="center">ShiftTracker V3</h1>
 
-**Entwicklungsstand:** 3.1.0 · Windows 10/11 x64 · .NET 8 self-contained · Deutsch/Englisch
+<p align="center">
+  <b>Camera-based H-pattern gear shifter position tracker for Windows—translating live shifter positions into Keyboard, vJoy, or virtual Xbox 360 controller inputs.</b>
+</p>
 
-## Was neu in 3.1 ist
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-3.1.0-7C3AED?style=for-the-badge" alt="Version 3.1.0">
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=for-the-badge" alt="Windows 10/11 x64">
+  <img src="https://img.shields.io/badge/.NET-8%20Self--Contained-512BD4?style=for-the-badge" alt=".NET 8 Self-Contained">
+  <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License MIT">
+</p>
 
-Die neue Version ergänzt eine auswählbare Markerfarbe. Neben Automatik können Rot, Orange, Gelb, Grün, Cyan, Blau, Violett, Pink oder eine Farbe direkt im Livebild gewählt werden. Bei überbelichteten Bildern folgt automatisch ein zweiter, toleranterer Erkennungslauf.
+---
 
-Beim Verbinden testet ShiftTracker mehrere Kamera-Profile mit DirectShow/MSMF, MJPG/Standard und verschiedenen Auflösungen. Schwarze oder zu langsame Profile werden verworfen. Zusätzlich gibt es eine virtuelle Xbox-360-Ausgabe über ViGEmBus neben Tastatur und vJoy.
+> **✨ Version 3.1.0:** Windows 10/11 x64 · .NET 8 self-contained · English / German UI.
 
-## Download und Release
+---
 
-Die fertigen Dateien werden auf der [GitHub-Releases-Seite](https://github.com/realTimexo/ShifterTracker/releases) veröffentlicht. Für eine neue Version reicht ein passender Tag wie `v3.1.0`; der Release-Workflow baut die Windows-Dateien, erstellt Prüfsummen und hängt EXE und ZIP automatisch an. Alternativ kann der Workflow in GitHub unter **Actions → Windows release → Run workflow** manuell gestartet werden.
+## 📽️ Preview
 
-Die EXE ist self-contained und benötigt keine separat installierte .NET-Runtime. Für Xbox-360-Ausgabe muss ViGEmBus auf Windows installiert sein. Für vJoy-Ausgabe muss vJoy separat installiert und eingerichtet sein.
+### Live Shifter Tracking
 
-## Schnellstart
+![ShiftTracker Live Shifter Tracking](assets/showcase.gif)
 
-1. Kamera verbinden und ShiftTracker starten.
-2. Kamera auswählen. Drehung, Spiegelung oder **Ausschnitt wählen** bei Bedarf anpassen.
-3. Unter Einstellungen eine Markerfarbe auswählen oder **Farbe im Bild wählen** benutzen. Die Auswahl erfolgt auf der farbigen Fläche rund um das dunkle Loch.
-4. **Alle einlernen** wählen und jede angezeigte Position ruhig halten. Die App sammelt ungefähr 50 Messungen je Zustand.
-5. V1, V2 oder V3 sowie Tastatur, vJoy oder Xbox 360 auswählen.
-6. Bei Tastatur- oder Controllerausgabe über **Tasten belegen** die gewünschten Belegungen setzen.
-7. **Ausgabe starten** aktivieren und die Eingabe im Spiel testen.
+### BeamNG.drive In-Game Test
 
-V1 gibt direkte Gangsignale aus, V2 ergänzt die Neutralgassen `N-L`, `N` und `N-R`, und V3 hält die Taste des erkannten Gangs gedrückt, bis ein anderer Zustand erkannt wird. Neutral sendet in V3 nur einen kurzen Impuls.
+![ShiftTracker BeamNG.drive Test](assets/beamng.gif)
 
-## Erkennung und Datenschutz
+---
 
-Die Erkennung sucht im ausgewählten Bildbereich nach dem dunklen quadratischen Loch und der farbigen Fläche darum. Gespeichert werden Lage, Größe, Verzerrung und Drehung als Zahlen. Referenzbilder werden nicht angelegt. Unsichere Zwischenpositionen lösen keine neue Ausgabe aus.
+## ✨ What's New in 3.1
 
-Kamerabilder werden nur zur Live-Erkennung verarbeitet. Einstellungen und gelernte Zahlenwerte liegen unter `%APPDATA%\ShiftTracker\settings.v3.json`. Nach einer größeren Kameraverschiebung den Hebel in Neutral stellen und **Neu ausrichten** ausführen.
+| Feature | Description |
+| :--- | :--- |
+| **🎨 Selectable Marker Color** | Choose **Auto**, **Red**, **Orange**, **Yellow**, **Green**, **Cyan**, **Blue**, **Violet**, or **Pink**, or pick a color directly from the live camera feed. Overexposed frames automatically trigger a second, more tolerant detection pass. |
+| **📷 Smarter Camera Profiles** | Tests DirectShow/MSMF, MJPG/standard modes, and resolutions on connect, discarding black or overly slow profiles. |
+| **🎮 Virtual Xbox 360 Output** | Added Xbox 360 controller emulation via **ViGEmBus** alongside keyboard and vJoy outputs. |
 
-## Build aus dem Quellcode
+---
 
-Voraussetzungen sind Windows 10/11 x64, PowerShell und das .NET-8-SDK. Beim ersten Restore wird Internetzugang für OpenCvSharp und ViGEm benötigt.
+## 📦 Download & Release
+
+Prebuilt binaries are published on the [GitHub Releases page](https://github.com/realTimexo/ShifterTracker/releases). Pushing a tag such as `v3.1.0`—or running **Actions → Windows release → Run workflow**—builds the Windows files, generates checksums, and attaches the EXE and ZIP automatically.
+
+* **Self-contained EXE:** No separate .NET runtime installation required.
+* **Xbox 360 output:** Requires **ViGEmBus** installed on Windows.
+* **vJoy output:** Requires **vJoy** installed and configured separately.
+
+---
+
+## 🚀 Quick Start
+
+1. Connect your camera and launch **ShiftTracker**.
+2. Select your camera, and adjust rotation, mirroring, or **Region / Crop** (**Ausschnitt wählen**) if needed.
+3. Choose a marker color in settings or use **Pick Color in Frame** (**Farbe im Bild wählen**) on the colored area around the dark square hole.
+4. Click **Learn All** (**Alle einlernen**) and hold each prompted gear steady while the app collects roughly 50 samples per state.
+5. Select **V1**, **V2**, or **V3** along with **Keyboard**, **vJoy**, or **Xbox 360**.
+6. Configure bindings via **Map Keys / Buttons** (**Tasten belegen**) for keyboard or controller output.
+7. Click **Start Output** (**Ausgabe starten**) and test your input in-game.
+
+| Output Mode | Behavior |
+| :--- | :--- |
+| **V1** | Sends direct gear signals. |
+| **V2** | Adds neutral lanes `N-L`, `N`, and `N-R`. |
+| **V3** | Holds the detected gear input until another state is detected; neutral sends only a short pulse. |
+
+---
+
+## 🔍 Detection & Privacy
+
+* **How It Works:** Searches the selected region for the dark square hole and the surrounding colored area, storing position, size, distortion, and rotation as numeric values. Uncertain intermediate positions do not trigger new output.
+* **Privacy & Storage:** Camera frames are processed for live detection only—no reference images are saved. Settings and learned values are stored in `%APPDATA%\ShiftTracker\settings.v3.json`.
+* **Realignment:** After a noticeable camera shift, put the shifter in neutral and run **Realign** (**Neu ausrichten**).
+
+---
+
+## 🛠️ Build from Source
+
+Requires **Windows 10/11 x64**, **PowerShell**, and the **.NET 8 SDK**. Internet access is required on the first restore for `OpenCvSharp` and `ViGEm`.
 
 ```powershell
 ./scripts/build-windows.ps1
 ```
 
-Das Skript erstellt unter `artifacts/` eine self-contained EXE, ein ZIP-Paket und SHA-256-Dateien. Der Versionswert in `src/ShiftTracker/ShiftTracker.csproj` muss mit dem Release-Tag übereinstimmen.
+Creates a self-contained EXE, a ZIP archive, and SHA-256 checksums under `artifacts/`. The version value in `src/ShiftTracker/ShiftTracker.csproj` must match the release tag.
 
-## Fehlerbehebung
+---
 
-**Keine Kamera sichtbar:** Kamera in Windows prüfen, andere Programme schließen und ShiftTracker neu starten. Beim Verbinden werden nur Profile mit Bild und ausreichender Bildrate übernommen.
+## 🔧 Troubleshooting
 
-**Marker wird nicht erkannt:** Licht verbessern, den Ausschnitt enger setzen und eine passende Markerfarbe wählen. Bei weißen oder grauen Markern ist keine Farberkennung möglich.
+* **No camera visible:** Check camera permissions in Windows, close other apps using the camera, and restart ShiftTracker. Only profiles with a valid image and sufficient frame rate are kept.
+* **Marker not detected:** Improve lighting, tighten the crop region, and choose a matching marker color. White or gray markers cannot be detected by color.
+* **Detection jumps:** Mount the camera firmly, keep the crop region focused, and hold gears still during calibration.
+* **Xbox output not working:** Install **ViGEmBus** and restart virtual controller output. For vJoy, set up the vJoy driver separately.
+* **SmartScreen warning:** The release file is not code-signed. Compare the checksum against the published `.sha256` file and download from the official repository.
 
-**Erkennung springt:** Kamera fest montieren, den Ausschnitt nicht unnötig groß wählen und die Gänge während des Einlernens ruhig halten.
+---
 
-**Xbox-Ausgabe funktioniert nicht:** ViGEmBus installieren und die virtuelle Controller-Ausgabe danach erneut starten. Für vJoy muss der vJoy-Treiber separat eingerichtet sein.
+## 📁 Project Structure
 
-**SmartScreen warnt:** Die Release-Datei ist nicht code-signiert. Prüfsumme mit der veröffentlichten `.sha256`-Datei vergleichen und die Datei aus dem offiziellen Repository laden.
+* `src/ShiftTracker/` — WinForms app, detection, camera engine, and output modules.
+* `scripts/build-windows.ps1` — Builds the release files, ZIP archive, and SHA-256 checksums.
+* `.github/workflows/release.yml` — Supports tag releases and manual runs via GitHub Actions.
 
-## Projektstruktur
+---
 
-`src/ShiftTracker/` enthält WinForms-App, Erkennung, Kamera-Engine und Ausgabemodule. `scripts/build-windows.ps1` baut die Release-Dateien. `.github/workflows/release.yml` unterstützt Tag-Releases und einen manuellen Start über GitHub Actions.
+## 📜 License
 
-## Lizenz
+ShiftTracker is licensed under the **MIT License**. `OpenCvSharp` and `Nefarius.ViGEm.Client` remain under their respective licenses. See [THIRD-PARTY.md](THIRD-PARTY.md) for details.
 
-ShiftTracker steht unter der MIT-Lizenz. OpenCvSharp und Nefarius.ViGEm.Client bleiben unter ihren jeweiligen Lizenzen. Hinweise stehen in [THIRD-PARTY.md](THIRD-PARTY.md).
+<p align="center">
+  <a href="https://timexo.gumroad.com/coffee" target="_blank">
+    <img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174">
+  </a>
+</p>
